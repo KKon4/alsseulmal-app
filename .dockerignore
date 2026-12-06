@@ -1,0 +1,13 @@
+.git
+.env
+.env.prod
+snapshots
+docs/demo
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+apps/web/dist
+.pnpm-store

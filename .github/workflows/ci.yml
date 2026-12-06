@@ -1,0 +1,63 @@
+# 개발명세서 3장·9장 DoD: ruff · mypy · pytest(커버리지 60%) · tsc · vitest · run_eval(점수 하락 없음)
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  api:
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: alss, POSTGRES_PASSWORD: ci-only-throwaway, POSTGRES_DB: alsseulmal, POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8" }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U alss" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://alss:ci-only-throwaway@localhost:5432/alsseulmal   # CI 전용 일회용 DB
+      LLM_PROVIDER: none          # CI에서는 실제 LLM 호출 금지 (테스트는 FakeLLM)
+      EMBED_PROVIDER: fake
+      EMBED_DIM: "384"
+      STT_PROVIDER: none
+      REMINDERS_ENABLED: "false"
+    defaults: { run: { working-directory: apps/api } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with: { enable-cache: true }
+      # ffmpeg: 녹음 업로드 길이 검사 · tesseract(kor)+poppler: 서류 사진·PDF 글자 인식 테스트 (ADR-015)
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg tesseract-ocr tesseract-ocr-kor poppler-utils
+      - run: uv python install 3.12 && uv sync --frozen
+      - name: lint
+        run: uv run ruff check . ../../data/scripts && uv run ruff format --check .
+      - name: typecheck
+        run: uv run mypy
+      - name: test + coverage (LOS-10 60%)
+        run: uv run pytest -q --cov --cov-report=term
+      - name: eval (사전 단계, LLM 없이) — 리포트는 아티팩트
+        run: |
+          uv run alembic upgrade head
+          uv run python ../../data/scripts/seed_db.py
+          uv run python ../../data/scripts/run_eval.py --stage dict
+          uv run python ../../data/scripts/run_eval_docs.py --no-llm   # 문서 점검 규칙 게이트: 위험·기한 90% (ADR-015)
+      - uses: actions/upload-artifact@v4
+        with: { name: eval-report, path: data/eval/reports/*.md }
+
+  web:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 9 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: pnpm, cache-dependency-path: apps/web/pnpm-lock.yaml }
+      - run: pnpm install --frozen-lockfile
+      - name: typecheck
+        run: pnpm run lint
+      - name: test
+        run: pnpm run test --run
+      - name: build
+        run: pnpm run build

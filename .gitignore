@@ -1,0 +1,42 @@
+# 비밀 값 — 저장소에 절대 넣지 않는다
+.env
+.env.*
+!.env.example
+!.env.prod.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+*.secret
+secrets/
+
+# 만들어지는 것 · 캐시
+**/.venv/
+**/node_modules/
+**/__pycache__/
+*.pyc
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+.coverage
+apps/web/dist/
+*.tsbuildinfo
+.pnpm-store/
+.DS_Store
+*.log
+e2e-shots/
+
+# 데이터 · 스냅숏 · 문서 (원래 작업 폴더에만) — 맨 앞의 / 로 최상위만 가리킨다 (apps/api/app/docs/ 는 코드다)
+/data/raw/
+/data/models/
+/data/eval/reports/
+/snapshots/
+/docs/
+/prototype/
+*.sqlite
+*.sqlite3
+*.db
+*.dump

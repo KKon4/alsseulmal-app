@@ -1,0 +1,95 @@
+[project]
+name = "alsseulmal-api"
+version = "0.1.0"
+description = "알쓸말 API (웹 프로토타입)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sqlalchemy[asyncio]>=2.0.30",
+  "alembic>=1.13",
+  "psycopg[binary]>=3.2",
+  "pgvector>=0.3",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.3",
+  "openai>=1.40",
+  "httpx>=0.27",
+  "python-multipart>=0.0.9",
+  "argon2-cffi>=23.1",
+  "pyjwt>=2.9",
+  "sse-starlette>=2.1",
+  # 번역 v2·채굴 (ADR-008): 형태소 분석, 오타 허용 매칭
+  "kiwipiepy>=0.20",
+  "rapidfuzz>=3.9",
+]
+
+[dependency-groups]
+# 로컬 임베딩(EMBED_PROVIDER=local, e5-small)과 로컬 전사(STT_PROVIDER=local). 개발 컨테이너는 기본 설치,
+# 운영 이미지(API 임베딩·Whisper API)는 --no-group local 로 뺀다 (torch 등 수백 MB)
+local = ["sentence-transformers>=3.0", "torch>=2.3", "faster-whisper>=1.0"]
+# 말뭉치 수집기(data/collect): HF parquet, 위키 덤프, HTML 파싱. 운영 API 이미지에는 넣지 않는다
+collect = ["pyarrow>=16", "huggingface_hub>=0.24", "lxml>=5", "selectolax>=0.3", "zstandard>=0.22"]
+dev = [
+    "mypy>=1.11",
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5",
+    "ruff>=0.5",
+]
+
+[tool.uv]
+package = false
+default-groups = ["dev", "local", "collect"]
+
+# GPU 없는 서버: torch는 CPU 휠만 받는다 (CUDA 휠은 수 GB)
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008", "UP046"]  # UP046: Pydantic 제네릭은 Generic[T] 방식 유지
+
+[tool.ruff.lint.per-file-ignores]
+"tests/test_collect.py" = ["E501"]  # 게시판 HTML·위키텍스트 픽스처는 줄을 끊으면 뜻이 깨진다
+"app/docs/rules.py" = ["E501"]  # 위험 규칙의 설명 문장(사용자에게 그대로 보이는 글)은 줄을 끊지 않는다
+"app/docs/samples.py" = ["E501"]  # 가상 예시 문서 원문
+"app/docs/sample_tr.py" = ["E501"]  # 예시 문서의 조각(엔진이 나눈 그대로)과 그 번역 — 줄을 끊으면 대조하기 어렵다
+"tests/test_doc_translate.py" = ["E501"]  # 원문·번역 짝의 표
+"app/docs/glossary.py" = ["E501"]  # 용어 뜻풀이(사용자에게 그대로 보이는 글)는 줄을 끊지 않는다
+"tests/test_docs_engine.py" = ["E501"]  # 서류 원문 문장(픽스처)은 줄을 끊으면 발췌 위치가 달라진다
+"tests/test_docs_api.py" = ["E501"]
+"../../data/scripts/draft_senses_claude.py" = ["E501"]  # Claude 시스템 프롬프트(한국어 규칙 문장)는 줄을 끊지 않는다
+"../../data/scripts/run_eval_docs.py" = ["E501"]  # 평가 리포트의 표·문장 줄
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+no_implicit_optional = true
+# SQLAlchemy 2 Mapped[] 타입은 플러그인 없이 해석된다
+
+[tool.coverage.run]
+source = ["app"]
+concurrency = ["greenlet", "thread"]  # SQLAlchemy async는 greenlet 위에서 돈다
+
+[tool.coverage.report]
+fail_under = 60  # LOS-10
+show_missing = false
+skip_covered = false

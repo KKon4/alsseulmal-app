@@ -1,0 +1,27 @@
+# DOMAIN이 실제 도메인이면 Let's Encrypt 인증서를 자동 발급 (LOS-5 전 구간 HTTPS).
+# 로컬 시험: DOMAIN=localhost → Caddy 내부 CA 인증서.
+{$DOMAIN:localhost} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+	}
+	handle /api/* {
+		request_body {
+			max_size 25MB  # 녹음 업로드(20MB)보다 조금 크게 — 그 이상은 API까지 오지 않음
+		}
+		reverse_proxy api:8000 {
+			flush_interval -1  # SSE(번역 스트리밍)를 버퍼링하지 않음
+		}
+	}
+	handle /health {
+		reverse_proxy api:8000
+	}
+	handle {
+		root * /srv/www
+		try_files {path} /index.html
+		file_server
+	}
+}

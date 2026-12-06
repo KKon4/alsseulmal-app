@@ -1,0 +1,17 @@
+[
+  {"kind": "word", "front": "찢었다", "meaning": "압도적으로 잘했다", "question": "50대 말로는?", "src": "gen20", "tgt": "gen50",
+   "options": [{"text": "물이 올랐다", "correct": true}, {"text": "큰일 났다", "correct": false}],
+   "explanation": "이 뜻은 아니에요 → ‘큰일 났다’는 걱정의 말"},
+  {"kind": "sentence", "front": "이번 분기 KPI 터졌어요", "meaning": "목표를 크게 넘겼다", "question": "50대/영업팀 말로는?", "src": "gen20", "tgt": "gen50",
+   "options": [{"text": "실적이 아주 잘 나왔어요", "correct": true}, {"text": "KPI에 문제가 생겼어요", "correct": false}],
+   "explanation": "이 뜻은 아니에요 → 여기서 ‘터졌다’는 좋은 쪽이에요"},
+  {"kind": "word", "front": "스파이크 치다", "meaning": "배포 후 지표 급등", "question": "영업팀 말로는?", "src": "org_dev", "tgt": "org_sales",
+   "options": [{"text": "반응이 확 터졌어요", "correct": true}, {"text": "서버가 멈췄어요", "correct": false}],
+   "explanation": "이 뜻은 아니에요 → 개발팀의 ‘스파이크’는 지표가 급등했다는 좋은 신호"},
+  {"kind": "word", "front": "검토해 보겠습니다", "meaning": "사실상 거절·설득 필요", "question": "20대 말로는?", "src": "org_dev", "tgt": "gen20",
+   "options": [{"text": "그건 좀 어려울 듯", "correct": true}, {"text": "바로 할게요", "correct": false}],
+   "explanation": "이 뜻은 아니에요 → 개발팀장의 ‘검토’는 대개 완곡한 거절"},
+  {"kind": "word", "front": "킥오프", "meaning": "프로젝트 시작 회의", "question": "50대 말로는?", "src": "org_plan", "tgt": "gen50",
+   "options": [{"text": "첫 회의 시작하지", "correct": true}, {"text": "회의 취소됐어", "correct": false}],
+   "explanation": "이 뜻은 아니에요 → ‘킥오프’는 일을 시작하는 첫 회의"}
+]

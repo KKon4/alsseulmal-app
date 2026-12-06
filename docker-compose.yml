@@ -1,0 +1,36 @@
+services:
+  dev:
+    build: { context: ., dockerfile: docker/dev.Dockerfile, args: { UID: "${UID:-1000}" } }
+    volumes:
+      - .:/workspace
+      - dev-venv:/workspace/apps/api/.venv
+      - dev-node:/workspace/apps/web/node_modules
+      - dev-cache:/home/dev/.cache          # uv·pnpm·HF 모델 캐시 (컨테이너를 지워도 재다운로드 안 함)
+    working_dir: /workspace
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://alss:${POSTGRES_PASSWORD:?.env에 POSTGRES_PASSWORD를 정하세요}@db:5432/alsseulmal
+      # pnpm 저장소를 캐시 볼륨에 (기본값이면 리포 루트에 .pnpm-store가 생김)
+      npm_config_store_dir: /home/dev/.cache/pnpm-store
+    ports: ["5173:5173", "8000:8000"]
+    depends_on: { db: { condition: service_healthy } }
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: alss
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env에 POSTGRES_PASSWORD를 정하세요}   # 비밀 값은 저장소에 두지 않는다
+      POSTGRES_DB: alsseulmal
+      # 한글 trigram이 동작하도록 UTF-8 로케일로 초기화
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    ports: ["5432:5432"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U alss"], interval: 5s, retries: 10 }
+  ollama:            # 선택: 로컬 LLM. 없으면 API만 사용
+    image: ollama/ollama
+    profiles: ["local-llm"]
+    environment:
+      OLLAMA_CONTEXT_LENGTH: "4096"
+      OLLAMA_KEEP_ALIVE: "24h"
+    volumes: ["ollama:/root/.ollama"]
+    ports: ["11434:11434"]
+volumes: { dev-venv: {}, dev-node: {}, dev-cache: {}, db-data: {}, ollama: {} }

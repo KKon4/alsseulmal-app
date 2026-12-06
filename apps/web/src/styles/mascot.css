@@ -1,0 +1,24 @@
+/* 캐릭터 '살피' — prototype/v3/mascot.css = apps/web/src/styles/mascot.css (같은 파일, tests/mascot.test.tsx 가 대조).
+   색은 토큰만: 선·눈·접힌 귀퉁이 = --accent(currentColor), 몸 바탕 = --accent-soft. */
+.mascot{display:inline-block; flex:none; vertical-align:middle; color:var(--accent,#B8501F)}
+.mascot .mascot-body{fill:var(--accent-soft,#FBE9DD)}
+/* 읽는 중: 점 세 개가 차례로 깜빡인다 — 움직이는 것은 이것 하나뿐이다 */
+.mascot[data-mood="reading"] .mascot-dot{animation:mascot-blink 1s infinite}
+.mascot[data-mood="reading"] .mascot-dot:nth-of-type(2){animation-delay:.2s}
+.mascot[data-mood="reading"] .mascot-dot:nth-of-type(3){animation-delay:.4s}
+@keyframes mascot-blink{0%,80%,100%{opacity:.25} 40%{opacity:1}}
+/* 자리 ①: 안내 한 줄의 글머리 — 글 흐름 안에 넣어 줄 수가 늘지 않는다 */
+.mascot-lead > .mascot{position:relative; top:-1px; margin:-6px 6px -6px 0}
+/* 자리 ②: 카드 제목 줄의 오른쪽 끝 — 제목은 <span>으로 감싼다 */
+.mascot-row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.mascot-row > .mascot{margin:-6px 0}
+/* 자리 ③: 읽는 중 표시 — 로딩 점(.loadingdots)과 같은 자리 */
+.mascot-status{display:flex; align-items:center; justify-content:center; width:100%; min-height:44px}
+/* 움직임을 줄인 환경: 점이 멈춘다 (깜빡임 규칙에 지지 않게 같은 선택자를 쓴다) */
+@media (prefers-reduced-motion: reduce){
+  .mascot[data-mood="reading"] .mascot-dot{animation:none}
+}
+@media (forced-colors: active){
+  .mascot{color:CanvasText}
+  .mascot .mascot-body{fill:Canvas}
+}
